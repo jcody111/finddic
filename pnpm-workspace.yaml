@@ -1,0 +1,5 @@
+packages:
+  - "apps/web"
+  - "packages/*"
+  # Uncomment when developing the Expo mobile app locally:
+  # - "apps/mobile"
