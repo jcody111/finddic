@@ -61,18 +61,21 @@ lexora/
 
 ---
 
-## Implemented Features (Phase 1, Phase 2 & Phase 3)
+## Implemented Features (Phase 1 – Phase 5 Foundation)
 
 - **Dashboard (`/dashboard`):** Greeting, word/collection/weekly/known counters, compact Daily Review & Goal card (due count, streak, progress bar), 7-day activity summary, recent collections & words, quick links to Reader & Editor.
 - **Review & Flashcards (`/review`):** Spaced repetition powered by a pure platform-independent SM-2 scheduler (`@lexora/core/srs`). Collection filtering, optional original sentence hint, audio pronunciation (Web Speech API), keyboard shortcuts (`Space` flip, `1`–`4` rate, `A` listen), live interval previews (`Again`, `Hard`, `Good`, `Easy`), daily goal & consecutive streak tracking, retention rate, and practice-all mode.
 - **Quick Add Modal:** Available everywhere (desktop sidebar, mobile central `+` button). Only the word/phrase is required; live normalized duplicate detection prevents duplicates and attaches new collections, sources, or context sentences to the existing word.
 - **Collections (`/collections`, `/collections/[id]`):** Create, edit, delete, search, filter by source type, sort, progress bars, color accents, tags.
 - **Vocabulary (`/vocabulary`, `/words/[id]`):** Full CRUD, audio pronunciation button, next scheduled review indicator, status switcher (`New`, `Learning`, `Known`), multi-collection assignment, multi-source context preservation (original sentence & page number), search, filter, sort.
+- **Sources (`/sources`):** Dedicated CRUD management for books, PDFs, articles, podcasts, videos, websites, and manual sources with linked word counts and direct jump links.
 - **PDF Reader (`/reader`):** Upload & store PDFs locally in IndexedDB, page navigation, zoom, full-document text search, real selectable text layer, capture highlighted word + surrounding sentence + exact page number, manual capture fallback for scanned PDFs.
-- **Text Editor (`/editor`):** Tiptap-based editor with local auto-save, document list, document types, source linking, formatting toolbar, and instant word + sentence capture.
+- **Text Editor (`/editor`):** Tiptap-based editor with local auto-save, document list, document types, source linking, formatting toolbar, instant word + sentence capture, and **offline automatic vocabulary extraction** (`extractVocabularyCandidates` in `@lexora/core`).
 - **Global Search (`Ctrl/Cmd + K`):** Fast search across words, collections, sources, and documents.
 - **Personal Profile (`/profile`):** Local-only profile (no authentication required) with display name, bio, avatar & cover upload/URL, and learning stats.
-- **Settings (`/settings`):** Light/Dark/System theme, English (LTR) / Persian (RTL) interface switching independent of vocabulary language, daily review goal (`5`–`50` cards/day), CSV export (UTF-8 BOM for Excel & Anki), JSON backup/import (merge or replace, including review history & goals), and reset local data.
+- **Settings (`/settings`):** Light/Dark/System theme, English (LTR) / Persian (RTL) interface switching independent of vocabulary language, daily review goal (`5`–`50` cards/day), CSV export, **Anki TSV export**, **Printable PDF study sheet**, JSON backup/import (merge or replace), and reset local data.
+- **Extension Contracts:** Platform-independent `ISyncAdapter` (`@lexora/database/sync`) for future cloud sync and `IAiVocabularyProvider` (`@lexora/core/ai-provider`) for optional AI definitions/examples.
+- **Native Mobile App (`apps/mobile`):** Real React Native + Expo + `expo-sqlite` app with 5-item bottom navigation (`Home`, `Collections`, central `+` Quick Add, `Vocabulary`, `Profile`), SM-2 `ReviewScreen`, light/dark themes, English/Persian switcher, and EAS Build AAB configuration (`eas.json`).
 
 ---
 

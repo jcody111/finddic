@@ -783,3 +783,5 @@ export class LexoraService {
 export * from "./seed";
 export * from "./memory-repositories";
 export * from "./srs";
+export * from "./extractor";
+export * from "./ai-provider";

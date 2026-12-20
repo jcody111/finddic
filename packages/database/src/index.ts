@@ -111,3 +111,4 @@ export interface LexoraRepositories {
 }
 
 export const LEXORA_SCHEMA_VERSION = 2;
+export * from "./sync";

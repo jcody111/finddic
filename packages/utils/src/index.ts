@@ -299,6 +299,153 @@ export function wordsToAnkiTsv(
 }
 
 /**
+ * Builds a clean, print-ready HTML study sheet suitable for browser "Print -> Save as PDF".
+ */
+export function wordsToPrintableHtml(
+  words: WordWithRelations[],
+  sourceById: Map<string, Source>,
+  options?: { title?: string; subtitle?: string },
+): string {
+  const esc = (str: string) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const title = esc(options?.title ?? "LEXORA Vocabulary Sheet");
+  const subtitle = esc(
+    options?.subtitle ?? `${words.length} entries · Exported ${new Date().toISOString().slice(0, 10)}`,
+  );
+
+  const cards = words
+    .map((word) => {
+      const primarySource = word.sources[0];
+      const src = primarySource
+        ? primarySource.source ?? sourceById.get(primarySource.sourceId)
+        : undefined;
+      const srcLabel = src
+        ? primarySource?.pageNumber
+          ? `${src.title} (p. ${primarySource.pageNumber})`
+          : src.title
+        : "";
+
+      return `
+      <article class="card">
+        <div class="head">
+          <div>
+            <span class="term">${esc(word.term)}</span>
+            ${word.pronunciation ? `<span class="pron">${esc(word.pronunciation)}</span>` : ""}
+          </div>
+          <span class="status status-${word.learningStatus}">${esc(word.learningStatus)}</span>
+        </div>
+        ${word.translation ? `<div class="translation">${esc(word.translation)}</div>` : ""}
+        ${word.definition ? `<p class="def">${esc(word.definition)}</p>` : ""}
+        ${word.exampleSentence ? `<p class="example">“${esc(word.exampleSentence)}”</p>` : ""}
+        ${
+          primarySource?.originalSentence
+            ? `<blockquote class="context">${esc(primarySource.originalSentence)}${
+                srcLabel ? `<span class="src">— ${esc(srcLabel)}</span>` : ""
+              }</blockquote>`
+            : ""
+        }
+        ${word.tags.length > 0 ? `<div class="tags">${word.tags.map((t) => `#${esc(t)}`).join(" ")}</div>` : ""}
+      </article>`;
+    })
+    .join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>${title}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Vazirmatn", sans-serif;
+      color: #111827;
+      margin: 0;
+      padding: 28px;
+      background: #ffffff;
+    }
+    header {
+      border-bottom: 2px solid #4F46E5;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    h1 { margin: 0; font-size: 22px; color: #111827; letter-spacing: -0.02em; }
+    .subtitle { font-size: 12px; color: #6B7280; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card {
+      border: 1px solid #E5E7EB;
+      border-radius: 10px;
+      padding: 12px 14px;
+      break-inside: avoid;
+    }
+    .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .term { font-size: 16px; font-weight: 700; color: #111827; }
+    .pron { font-size: 11px; color: #6B7280; margin-left: 6px; }
+    .status {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #F3F4F6;
+      color: #374151;
+    }
+    .status-known { background: #ECFDF5; color: #059669; }
+    .status-learning { background: #FFFBEB; color: #D97706; }
+    .status-new { background: #EFF6FF; color: #2563EB; }
+    .translation {
+      direction: rtl;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4F46E5;
+      margin-top: 6px;
+    }
+    .def { font-size: 12px; color: #374151; margin: 6px 0 0; line-height: 1.45; }
+    .example { font-size: 11.5px; color: #4B5563; font-style: italic; margin: 6px 0 0; }
+    .context {
+      margin: 8px 0 0;
+      padding: 6px 8px;
+      border-left: 2px solid #4F46E5;
+      background: #F9FAFB;
+      font-size: 11px;
+      color: #4B5563;
+      font-style: italic;
+    }
+    .src { display: block; margin-top: 3px; font-style: normal; color: #6B7280; font-size: 10px; }
+    .tags { margin-top: 6px; font-size: 10px; color: #6B7280; }
+    @media print {
+      body { padding: 12px; }
+      .no-print { display: none; }
+    }
+    .print-bar { margin-bottom: 16px; }
+    .print-btn {
+      background: #4F46E5; color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar no-print">
+    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <header>
+    <h1>${title}</h1>
+    <span class="subtitle">${subtitle}</span>
+  </header>
+  <section class="grid">${cards}</section>
+</body>
+</html>`;
+}
+
+/**
  * Returns YYYY-MM-DD key in local calendar time.
  */
 export function toDateKey(date: Date | string): string {

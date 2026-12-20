@@ -8,18 +8,21 @@ import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
   Bold,
+  Check,
   FilePenLine,
   Heading2,
   Italic,
   List,
   Plus,
   Quote,
+  Sparkles,
   Trash2,
 } from "lucide-react";
+import { extractVocabularyCandidates, type ExtractedCandidate } from "@lexora/core";
 import { extractSentenceAroundSelection, stripHtml } from "@lexora/utils";
 import type { DocumentType } from "@lexora/types";
 import { useLexoraStore } from "@/store/use-lexora-store";
-import { Button, Card, EmptyState, Input, Select } from "@/components/ui/primitives";
+import { Button, Card, EmptyState, Input, Modal, Select } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 const DOC_TYPES: DocumentType[] = ["note", "article", "excerpt", "transcript", "other"];
@@ -37,6 +40,7 @@ export function TiptapEditorClient() {
   const updateDocument = useLexoraStore((s) => s.updateDocument);
   const deleteDocument = useLexoraStore((s) => s.deleteDocument);
   const openQuickAdd = useLexoraStore((s) => s.openQuickAdd);
+  const quickAddWord = useLexoraStore((s) => s.quickAddWord);
   const pushToast = useLexoraStore((s) => s.pushToast);
 
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -45,6 +49,10 @@ export function TiptapEditorClient() {
   const [sourceId, setSourceId] = useState("");
   const [saveState, setSaveState] = useState<"saved" | "saving">("saved");
   const [selectedText, setSelectedText] = useState("");
+  const [extractOpen, setExtractOpen] = useState(false);
+  const [candidates, setCandidates] = useState<ExtractedCandidate[]>([]);
+  const [pickedTerms, setPickedTerms] = useState<string[]>([]);
+  const [savingBatch, setSavingBatch] = useState(false);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdRef = useRef<string | null>(null);
@@ -165,6 +173,43 @@ export function TiptapEditorClient() {
       sourceId: sourceId || undefined,
       sourceLabel: linkedSource?.title ?? title,
     });
+  };
+
+  const handleOpenExtract = () => {
+    const plain = editor?.getText() ?? activeDoc?.plainText ?? "";
+    const existingSet = new Set(snapshot.words.map((w) => w.normalizedTerm));
+    const found = extractVocabularyCandidates(plain, existingSet, {
+      minLength: 5,
+      limit: 24,
+    });
+    setCandidates(found);
+    setPickedTerms(found.slice(0, 6).map((c) => c.normalizedTerm));
+    setExtractOpen(true);
+  };
+
+  const togglePicked = (norm: string) => {
+    setPickedTerms((prev) =>
+      prev.includes(norm) ? prev.filter((item) => item !== norm) : [...prev, norm],
+    );
+  };
+
+  const handleSaveExtracted = async () => {
+    const chosen = candidates.filter((c) => pickedTerms.includes(c.normalizedTerm));
+    if (chosen.length === 0) return;
+    setSavingBatch(true);
+    try {
+      for (const item of chosen) {
+        await quickAddWord({
+          term: item.term,
+          sourceId: sourceId || undefined,
+          originalSentence: item.sentence,
+        });
+      }
+      pushToast(t("extractedToast", { count: chosen.length }), "success");
+      setExtractOpen(false);
+    } finally {
+      setSavingBatch(false);
+    }
   };
 
   const wordCount = useMemo(() => {
@@ -323,6 +368,10 @@ export function TiptapEditorClient() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <Button variant="secondary" size="sm" onClick={handleOpenExtract}>
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    {t("extractWords")}
+                  </Button>
                   <Select
                     className="h-8 w-44 text-xs"
                     value={sourceId}
@@ -371,6 +420,90 @@ export function TiptapEditorClient() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={extractOpen}
+        onClose={() => setExtractOpen(false)}
+        title={t("extractModalTitle")}
+        subtitle={t("extractModalSubtitle")}
+        maxWidth="max-w-xl"
+      >
+        {candidates.length === 0 ? (
+          <p className="py-6 text-center text-xs text-[var(--fg-muted)]">
+            {t("extractEmpty")}
+          </p>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center justify-end gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => setPickedTerms(candidates.map((c) => c.normalizedTerm))}
+                className="font-medium text-[var(--accent)] hover:underline cursor-pointer"
+              >
+                {t("selectAll")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPickedTerms([])}
+                className="text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
+              >
+                {t("clearSelection")}
+              </button>
+            </div>
+
+            <div className="max-h-[50vh] overflow-y-auto space-y-2 pe-1">
+              {candidates.map((item) => {
+                const checked = pickedTerms.includes(item.normalizedTerm);
+                return (
+                  <button
+                    key={item.normalizedTerm}
+                    type="button"
+                    onClick={() => togglePicked(item.normalizedTerm)}
+                    className={cn(
+                      "w-full rounded-xl border p-3 text-start transition-colors cursor-pointer",
+                      checked
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]/50"
+                        : "border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)]",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="ltr-text text-sm font-semibold text-[var(--fg)]">
+                        {item.term}
+                      </span>
+                      <span
+                        className={cn(
+                          "flex h-5 w-5 items-center justify-center rounded-md border",
+                          checked
+                            ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                            : "border-[var(--border)] bg-[var(--surface)]",
+                        )}
+                      >
+                        {checked ? <Check className="h-3.5 w-3.5" /> : null}
+                      </span>
+                    </div>
+                    <p className="ltr-text mt-1 text-xs italic text-[var(--fg-secondary)] line-clamp-2">
+                      {item.sentence}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={() => setExtractOpen(false)}>
+                {tCommon("cancel")}
+              </Button>
+              <Button
+                disabled={pickedTerms.length === 0 || savingBatch}
+                onClick={() => void handleSaveExtracted()}
+              >
+                <Plus className="h-4 w-4" />
+                {t("saveSelectedCount", { count: pickedTerms.length })}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

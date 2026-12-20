@@ -12,12 +12,14 @@ import {
   Layers,
   Monitor,
   Moon,
+  Printer,
   Sun,
   Target,
   Trash2,
   Upload,
 } from "lucide-react";
 import { DEFAULT_DAILY_TARGET } from "@lexora/core";
+import { wordsToPrintableHtml } from "@lexora/utils";
 import { useLexoraStore } from "@/store/use-lexora-store";
 import { Button, Card, Select } from "@/components/ui/primitives";
 import { cn, downloadTextFile } from "@/lib/utils";
@@ -37,6 +39,7 @@ export default function SettingsPage() {
   const exportWordsCsv = useLexoraStore((s) => s.exportWordsCsv);
   const exportWordsAnkiTsv = useLexoraStore((s) => s.exportWordsAnkiTsv);
   const exportJsonBackup = useLexoraStore((s) => s.exportJsonBackup);
+  const snapshot = useLexoraStore((s) => s.snapshot);
   const importJsonBackup = useLexoraStore((s) => s.importJsonBackup);
   const clearAllData = useLexoraStore((s) => s.clearAllData);
   const pushToast = useLexoraStore((s) => s.pushToast);
@@ -60,6 +63,21 @@ export default function SettingsPage() {
       "text/tab-separated-values;charset=utf-8",
     );
     pushToast(t("exportAnki"), "success");
+  };
+
+  const handleExportPrintablePdf = () => {
+    const srcMap = new Map(snapshot.sources.map((s) => [s.id, s]));
+    const html = wordsToPrintableHtml(snapshot.words, srcMap, {
+      title: "LEXORA Vocabulary Sheet",
+    });
+    const win = window.open("", "_blank", "noopener,noreferrer");
+    if (!win) {
+      downloadTextFile(html, "lexora-study-sheet.html", "text/html;charset=utf-8");
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
   };
 
   const handleExportJson = async () => {
@@ -256,6 +274,20 @@ export default function SettingsPage() {
             <Button variant="secondary" size="sm" onClick={handleExportAnki}>
               <Download className="h-3.5 w-3.5" />
               Anki
+            </Button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
+            <div className="flex items-start gap-3">
+              <Printer className="h-4 w-4 mt-0.5 shrink-0 text-[var(--accent)]" />
+              <div>
+                <p className="text-xs font-semibold text-[var(--fg)]">{t("exportPdf")}</p>
+                <p className="text-[11px] text-[var(--fg-muted)]">{t("exportPdfDesc")}</p>
+              </div>
+            </div>
+            <Button variant="secondary" size="sm" onClick={handleExportPrintablePdf}>
+              <Printer className="h-3.5 w-3.5" />
+              PDF
             </Button>
           </div>
 
